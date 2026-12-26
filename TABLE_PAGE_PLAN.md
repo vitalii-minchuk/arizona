@@ -51,15 +51,15 @@ For now, FastAPI **generates 5,000 fake "orders" records** and serves them 100 a
 
 ### Record shape ("orders")
 
-| Field | Type | Example | Sortable | Filter |
-|---|---|---|---|---|
-| `id` | string | `"ord_00042"` | tie-breaker only | — |
-| `customer_name` | string | `"Maria Smith"` | ✅ | text contains |
-| `email` | string | `"maria.smith@example.com"` | ✅ | text contains |
-| `status` | enum: `pending`, `paid`, `shipped`, `cancelled` | `"paid"` | ✅ | dropdown (one or more values) |
-| `amount` | number, 2 decimals | `249.90` | ✅ | number range |
-| `country` | ISO code, e.g. `US`, `DE`, `UA` | `"DE"` | ✅ | dropdown (one or more values) |
-| `created_at` | ISO 8601 datetime | `"2026-03-14T09:26:53Z"` | ✅ (default, newest first) | date range |
+| Field           | Type                                            | Example                     | Sortable                   | Filter                        |
+| --------------- | ----------------------------------------------- | --------------------------- | -------------------------- | ----------------------------- |
+| `id`            | string                                          | `"ord_00042"`               | tie-breaker only           | —                             |
+| `customer_name` | string                                          | `"Maria Smith"`             | ✅                         | text contains                 |
+| `email`         | string                                          | `"maria.smith@example.com"` | ✅                         | text contains                 |
+| `status`        | enum: `pending`, `paid`, `shipped`, `cancelled` | `"paid"`                    | ✅                         | dropdown (one or more values) |
+| `amount`        | number, 2 decimals                              | `249.90`                    | ✅                         | number range                  |
+| `country`       | ISO code, e.g. `US`, `DE`, `UA`                 | `"DE"`                      | ✅                         | dropdown (one or more values) |
+| `created_at`    | ISO 8601 datetime                               | `"2026-03-14T09:26:53Z"`    | ✅ (default, newest first) | date range                    |
 
 The dropdown options for `status` and `country` are fixed lists, shared by the backend and the frontend, so v1 needs no separate "options" endpoint.
 
@@ -88,18 +88,18 @@ Every filter is optional. Repeated parameters (`status`, `country`) mean "any of
 }
 ```
 
-| Field | Meaning |
-|---|---|
-| `items` | One page of records, in the requested order |
-| `next_cursor` | Opaque token for the next page; `null` when there are no more |
-| `total` | Number of records matching the current filters, e.g. for "Showing 300 of 4,812". Cheap with 5k in-memory records. With a real database it may need a cheaper estimate |
+| Field         | Meaning                                                                                                                                                               |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items`       | One page of records, in the requested order                                                                                                                           |
+| `next_cursor` | Opaque token for the next page; `null` when there are no more                                                                                                         |
+| `total`       | Number of records matching the current filters, e.g. for "Showing 300 of 4,812". Cheap with 5k in-memory records. With a real database it may need a cheaper estimate |
 
 ### Cursor (keyset) pagination, not offset
 
-| | Offset (`OFFSET 1900 LIMIT 100`) | Cursor / keyset |
-|---|---|---|
-| Speed deep in the list | Gets slower the further you go | Same speed for every page |
-| Rows added while scrolling | Rows get skipped or duplicated | Order stays stable |
+|                            | Offset (`OFFSET 1900 LIMIT 100`) | Cursor / keyset           |
+| -------------------------- | -------------------------------- | ------------------------- |
+| Speed deep in the list     | Gets slower the further you go   | Same speed for every page |
+| Rows added while scrolling | Rows get skipped or duplicated   | Order stays stable        |
 
 - The cursor encodes the last row's sort value plus its `id`, and the `sort` and `order` it was made for, as base64 JSON. A cursor sent with a different sort returns **400**. The frontend always restarts from page 1 when the sort changes, so this only catches bugs.
 - Query: `WHERE (created_at, id) < (:last_created_at, :last_id) ORDER BY created_at DESC, id DESC LIMIT :limit`
@@ -112,7 +112,7 @@ Every filter is optional. Repeated parameters (`status`, `country`) mean "any of
 - Cap the page size: `limit: int = Query(100, ge=1, le=200)`.
 - Use a Pydantic response model for the payload above.
 - Do **sorting and filtering on the server**. Any change to them starts a new list from the first page.
-- Compress responses. A page of 100 rows compresses very well. *Checked: Vercel already serves them brotli-compressed (~3.5 KB per 100 rows), so no `GZipMiddleware` is needed.*
+- Compress responses. A page of 100 rows compresses very well. _Checked: Vercel already serves them brotli-compressed (~3.5 KB per 100 rows), so no `GZipMiddleware` is needed._
 - No CORS needed: the browser never calls FastAPI directly (see [Connecting to FastAPI](#connecting-to-fastapi)).
 - Deploy the FastAPI and Next.js projects to the **same Vercel region**, so the proxy hop adds very little latency.
 - **Cold starts:** the first request after a quiet period can be slower. Prefetching hides that for later pages. For page 1, skeleton rows show while it loads.
@@ -165,11 +165,11 @@ Fetching `limit + 1` rows tells us whether another page exists without running a
 
 ### Libraries
 
-| Concern | Library | Role |
-|---|---|---|
+| Concern                    | Library                                 | Role                                                                                     |
+| -------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------- |
 | Fetching and caching pages | **TanStack Query** (`useInfiniteQuery`) | Requests pages by cursor, caches them, avoids duplicate requests, cancels stale requests |
-| Smooth scrolling | **TanStack Virtual** (`useVirtualizer`) | Renders only the visible rows plus overscan |
-| Columns and headers | **TanStack Table** (headless) | Column definitions and sort state. Sorting itself runs on the server (`manualSorting`) |
+| Smooth scrolling           | **TanStack Virtual** (`useVirtualizer`) | Renders only the visible rows plus overscan                                              |
+| Columns and headers        | **TanStack Table** (headless)           | Column definitions and sort state. Sorting itself runs on the server (`manualSorting`)   |
 
 TanStack Table does **not** virtualize by itself, so we pair it with TanStack Virtual: Table defines the columns, and Virtual decides which rows to render.
 
@@ -203,7 +203,7 @@ browser ──► next-app.vercel.app/api/records ──rewrite──► fastapi
 1. `useInfiniteQuery` loads the first page. `getNextPageParam` returns `lastPage.next_cursor`.
 2. The pages are merged into one `rows` array with `useMemo`, so the merge reruns only when the data changes.
 3. The virtualizer's row count is `rows.length` plus one loading row while there are more pages.
-4. When the last visible row is about **20 rows from the end**, call `fetchNextPage()`.
+4. When the last rendered row is about **50 rows from the end** (half a page), call `fetchNextPage()`.
 5. When the sort or a filter changes, the query key changes. TanStack Query cancels the old request, the list scrolls to the top, and skeleton rows show until the first page arrives.
 6. Text filters are **debounced** (~300ms), so typing doesn't send a request per keystroke.
 
@@ -216,27 +216,27 @@ browser ──► next-app.vercel.app/api/records ──rewrite──► fastapi
   - **Number range** (`amount`): min and max inputs, debounced.
   - **Date range** (`created_at`): from and to dates.
   - A **"Clear filters"** button, and a count like "Showing 300 of 4,812" from `total`.
-- Filter state lives in the URL (below) and is sent to the API as query parameters. *(As built: TanStack Table holds only the sort state; filters are read from the URL directly, since the filter bar isn't tied to column headers.)*
+- Filter state lives in the URL (below) and is sent to the API as query parameters. _(As built: TanStack Table holds only the sort state; filters are read from the URL directly, since the filter bar isn't tied to column headers.)_
 - Sort and filter state is kept in the **URL query string**, so a filtered view can be shared as a link and survives a reload.
 
 ---
 
 ## Smoothness checklist
 
-| Cause of jank | Fix |
-|---|---|
-| Too many rows in the page | Virtualization: ~20–30 rows rendered, never thousands |
-| The whole table re-rendering when a page arrives | Stable row keys (`id`), memoized row components, pages merged with `useMemo` |
-| A pause at the end of the list while waiting for data | Prefetch ~20 rows before the end. A 100-row page is about 6 screens ahead |
-| The scroll position jumping when new rows load | Fixed row height. New rows are only added at the bottom, so nothing above the viewport changes size |
-| Variable row heights | Fixed height (e.g. 40px). Long text is cut off with "…" |
-| Heavy cells | Keep cells light: text and simple badges. Load images lazily, if any |
-| Client-side work growing with row count | No client-side sorting or filtering. TanStack Table uses only the core row model |
-| Flashes when the sort or filter changes | Scroll to the top, show skeleton rows. Never an empty white table. *(As built: stale requests are not aborted; they finish into the cache under their old key. Passing the abort signal made React Strict Mode cancel the first request on every dev load.)* |
-| A request per keystroke in text filters | Debounce text filters (~300ms) |
-| Blank gaps during fast scrolling | Overscan of 5–10 rows. Rows positioned with `transform: translateY(...)` |
-| Expensive scroller layout | `contain: strict` (or `content`) on the scroll container. Sticky header outside the virtual rows |
-| Memory | ~3,000 plain records is a few MB, which is fine. Past ~20k rows, limit cached pages with `maxPages` |
+| Cause of jank                                         | Fix                                                                                                                                                                                                                                                          |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Too many rows in the page                             | Virtualization: ~20–30 rows rendered, never thousands                                                                                                                                                                                                        |
+| The whole table re-rendering when a page arrives      | Stable row keys (`id`), memoized row components, pages merged with `useMemo`                                                                                                                                                                                 |
+| A pause at the end of the list while waiting for data | Prefetch when ~50 rows (half a page) remain, about 4 screens ahead. _(Was 20 rows; that still paused on fast scrolls.)_                                                                                                                                      |
+| The scroll position jumping when new rows load        | Fixed row height. New rows are only added at the bottom, so nothing above the viewport changes size                                                                                                                                                          |
+| Variable row heights                                  | Fixed height (e.g. 40px). Long text is cut off with "…"                                                                                                                                                                                                      |
+| Heavy cells                                           | Keep cells light: text and simple badges. Load images lazily, if any                                                                                                                                                                                         |
+| Client-side work growing with row count               | No client-side sorting or filtering. TanStack Table uses only the core row model                                                                                                                                                                             |
+| Flashes when the sort or filter changes               | Scroll to the top, show skeleton rows. Never an empty white table. _(As built: stale requests are not aborted; they finish into the cache under their old key. Passing the abort signal made React Strict Mode cancel the first request on every dev load.)_ |
+| A request per keystroke in text filters               | Debounce text filters (~300ms)                                                                                                                                                                                                                               |
+| Blank gaps during fast scrolling                      | Overscan of 5–10 rows. Rows positioned with `transform: translateY(...)`                                                                                                                                                                                     |
+| Expensive scroller layout                             | `contain: strict` (or `content`) on the scroll container. Sticky header outside the virtual rows                                                                                                                                                             |
+| Memory                                                | ~3,000 plain records is a few MB, which is fine. Past ~20k rows, limit cached pages with `maxPages`                                                                                                                                                          |
 
 ## How we verify it's smooth
 
@@ -252,15 +252,15 @@ Measure on a **production build** (`pnpm build && pnpm start`). `next dev` is mu
 
 ## Decisions
 
-| Topic | Decision | Notes |
-|---|---|---|
-| Scrollbar | **Infinite append** | The scrollbar grows as pages load. You can't drag straight to row 4,000; a scrollbar sized to `total` can come later if needed |
-| Features at launch | **Column sorting and column filters** | Both run on the server. No free-text search box in v1 |
-| Rows | **Read-only, fixed height** | One line per row, long text cut off with "…" |
-| Data source | **FastAPI (`south-carolina`, on Vercel) with 5,000 fake records, 100 per page** | Generated with a fixed seed, so every serverless instance has identical data. No mock in Next.js |
-| Record shape | **"Orders"**: `id`, `customer_name`, `email`, `status`, `amount`, `country`, `created_at` | All columns except `id` are sortable |
-| Filters | **Text contains, dropdown, number range, date range** | One per column, as listed in [Record shape](#record-shape-orders) |
-| Connection | **Next.js rewrite proxy** | Same-origin calls, no CORS, FastAPI URL kept server-side |
+| Topic              | Decision                                                                                  | Notes                                                                                                                          |
+| ------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Scrollbar          | **Infinite append**                                                                       | The scrollbar grows as pages load. You can't drag straight to row 4,000; a scrollbar sized to `total` can come later if needed |
+| Features at launch | **Column sorting and column filters**                                                     | Both run on the server. No free-text search box in v1                                                                          |
+| Rows               | **Read-only, fixed height**                                                               | One line per row, long text cut off with "…"                                                                                   |
+| Data source        | **FastAPI (`south-carolina`, on Vercel) with 5,000 fake records, 100 per page**           | Generated with a fixed seed, so every serverless instance has identical data. No mock in Next.js                               |
+| Record shape       | **"Orders"**: `id`, `customer_name`, `email`, `status`, `amount`, `country`, `created_at` | All columns except `id` are sortable                                                                                           |
+| Filters            | **Text contains, dropdown, number range, date range**                                     | One per column, as listed in [Record shape](#record-shape-orders)                                                              |
+| Connection         | **Next.js rewrite proxy**                                                                 | Same-origin calls, no CORS, FastAPI URL kept server-side                                                                       |
 
 ## Still open
 

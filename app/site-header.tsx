@@ -12,9 +12,7 @@ export default function SiteHeader() {
   const pathname = usePathname();
 
   return (
-    <header
-      className="flex h-14 shrink-0 items-center gap-6 border-b border-zinc-200 px-6 dark:border-zinc-800"
-    >
+    <header className="flex h-14 shrink-0 items-center gap-6 border-b border-zinc-200 px-6 dark:border-zinc-800">
       <Link href="/" className="font-semibold tracking-tight">
         Arizona
       </Link>

@@ -21,8 +21,11 @@ import Filters from "./filters";
 
 const ROW_HEIGHT = 40;
 const OVERSCAN = 10;
-/** Start loading the next page when the last rendered row is this close to the end. */
-const PREFETCH_ROWS = 20;
+/**
+ * Start loading the next page when the last rendered row is this close to the end: half a
+ * page (row ~50 of each 100), so the next page usually arrives before the user gets there.
+ */
+const PREFETCH_ROWS = 50;
 const SKELETON_ROWS = 15;
 
 const emptyRows: Order[] = [];
@@ -67,8 +70,7 @@ export default function RecordsTable() {
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.next_cursor,
   });
-  const { data, isPending, isError, error, hasNextPage, isFetchingNextPage, fetchNextPage } =
-    query;
+  const { data, isPending, isError, error, hasNextPage, isFetchingNextPage, fetchNextPage } = query;
 
   // Merge pages only when the data changes.
   const orders = useMemo(() => data?.pages.flatMap((page) => page.items) ?? emptyRows, [data]);
@@ -116,7 +118,7 @@ export default function RecordsTable() {
   const totalWidth = table.getTotalSize();
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div className="flex flex-col gap-3 md:min-h-0 md:flex-1">
       <Filters filters={filters} />
 
       <p className="text-sm text-zinc-600 dark:text-zinc-400" aria-live="polite">
@@ -130,7 +132,7 @@ export default function RecordsTable() {
       {/* The scroll container. `contain: strict` keeps scrolling layout cheap. */}
       <div
         ref={scrollRef}
-        className="min-h-0 flex-1 overflow-auto rounded-lg border border-zinc-200 dark:border-zinc-800"
+        className="h-[75dvh] overflow-auto rounded-lg md:h-auto md:min-h-0 md:flex-1 border border-zinc-200 dark:border-zinc-800"
         style={{ contain: "strict" }}
       >
         {/* Real table elements, laid out with grid/flex so rows can be absolutely positioned. */}
