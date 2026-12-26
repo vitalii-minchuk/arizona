@@ -1,8 +1,12 @@
 @import "tailwindcss";
 
 :root {
+  /* Native scrollbars and form controls (date pickers, selects) follow the theme. */
+  color-scheme: light dark;
   --background: #ffffff;
   --foreground: #171717;
+  --scrollbar-thumb: #d4d4d8; /* zinc-300 */
+  --row-line: #f4f4f5; /* zinc-100, same as table row borders */
 }
 
 @theme inline {
@@ -16,7 +20,30 @@
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
+    --scrollbar-thumb: #3f3f46; /* zinc-700 */
+    --row-line: #18181b; /* zinc-900 */
   }
+}
+
+/* Thin scrollbars in the theme's colors, with a transparent track. */
+.themed-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+/* Row dividers as a background (set --row-height on the element). Used under virtualized
+   rows so areas not rendered yet during a fast scroll still look like rows. */
+.row-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(var(--row-height) - 1px),
+    var(--row-line) calc(var(--row-height) - 1px) var(--row-height)
+  );
+}
+
+/* Keep the page from scrolling behind an open modal (e.g. the "View all" text dialog). */
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 
 body {

@@ -19,6 +19,25 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
+/**
+ * Per-column display options, read by records-table.tsx.
+ * - `lines: 2` wraps the text to at most two lines, then "…".
+ * - `previewChars` renders only the start of very long text, so laying out rows stays cheap
+ *   while scrolling.
+ * - `viewAllAfterChars`: instead of a hover tooltip, text longer than this gets a "View all"
+ *   button that opens the full text in a modal. For long text such as Notes.
+ */
+export type CellMeta = {
+  align?: "right";
+  lines?: 1 | 2;
+  previewChars?: number;
+  viewAllAfterChars?: number;
+};
+
+export function cellMeta(meta: unknown): CellMeta {
+  return (meta ?? {}) as CellMeta;
+}
+
 const statusStyles: Record<Status, string> = {
   pending: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
   paid: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
@@ -51,7 +70,21 @@ export const columns = helper.columns([
   helper.accessor("amount", {
     header: "Amount",
     size: 130,
-    meta: { align: "right" },
+    meta: { align: "right" } satisfies CellMeta,
     cell: (info) => amountFormat.format(info.getValue()),
+  }),
+  helper.accessor("description", {
+    header: "Description",
+    size: 300,
+    enableSorting: false,
+    meta: { lines: 2 } satisfies CellMeta,
+  }),
+  helper.accessor("notes", {
+    header: "Notes",
+    size: 360,
+    enableSorting: false,
+    // ~2 lines of text next to the button.
+    // 160 chars fill the two visible lines with room to spare; less text to lay out per row.
+    meta: { lines: 2, previewChars: 160, viewAllAfterChars: 90 } satisfies CellMeta,
   }),
 ]);

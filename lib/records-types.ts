@@ -32,6 +32,10 @@ export type Order = {
   country: Country;
   /** ISO 8601 datetime, UTC. */
   created_at: string;
+  /** Short summary, up to 255 characters. */
+  description: string;
+  /** Free-form text, up to 1,000 words. */
+  notes: string;
 };
 
 export type RecordPage = {
